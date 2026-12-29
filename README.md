@@ -17,8 +17,72 @@ Alternatively, open MusicVisualizer.slnx in a Visual Studio version supporting .
 
 1. Choose **System audio**, play audio on your default output and press **Start**. Loopback observes the output mix across applications. Use the **Visualization** dropdown to switch between Waveform, Spectrum · EQ bars, Spectrum · line, and Spectrum · radial without stopping capture.
 2. Open **Diagnostics**. The blue trace shows the full raw mono window. The orange lines mark the positive and negative envelope for that window. RMS and peak meters measure the raw signal. The envelope meter follows the processed level.
-3. Increase sensitivity for quiet signals. Raise the noise floor just above the idle RMS to reject background noise. Reduce attack for a faster response or increase release for a longer fade. The settings apply as you drag and reset when the app closes.
+3. Adjust the four [visualization controls](#visualization-controls) to tune the response in real time.
 4. Use **F11** for full screen and **Escape** to return. Press **Stop** before changing sources. For **Microphone**, allow desktop apps under Windows microphone privacy settings and select a working default input in Sound settings.
+
+## Visualization controls
+
+The four sliders control how the visualization responds to incoming audio. They apply live to the overall waveform envelope and independently to each of the 48 spectrum bands. They do not change the volume, equalization, or sound of the playback device or microphone. Settings are reset to the defaults when WaveForge closes.
+
+| Control | Default | Slider range | What it changes |
+| --- | ---: | ---: | --- |
+| **Sensitivity** | 2× | 0.1×–20× | How large the visual response is for a given audio level. |
+| **Noise floor** | 0.005 | 0–0.100 | The minimum normalized RMS level needed for a visual response. |
+| **Attack** | 15 ms | 0–250 ms | How quickly the processed visual level rises when audio becomes louder. |
+| **Release** | 200 ms | 0–1,500 ms | How gradually the processed visual level falls when audio becomes quieter. |
+
+### Sensitivity (visual gain)
+
+Sensitivity multiplies the audio level remaining after the noise floor is subtracted.
+
+- **Increase:** Quiet voices, subtle instruments and weak frequency bands produce larger waveforms or taller bars.
+- **Decrease:** Loud passages have smaller visual amplitudes and more room for changes in dynamics.
+- **Too high:** The processed level reaches its maximum (1.0), so loud sounds can appear to have the same intensity.
+
+For example, with an RMS of 0.10 and a noise floor of 0.005, 2× sensitivity produces a target level of 0.19; 5× produces 0.475. Attack and release determine how quickly the displayed level approaches that target.
+
+### Noise floor (background-noise threshold)
+
+The noise floor is subtracted from the measured RMS before sensitivity is applied. Audio at or below this threshold has a zero target level. It is a linear normalized amplitude value, not a decibel measurement.
+
+- **Increase:** Reduces visual movement from quiet background noise, such as fans or microphone hiss.
+- **Decrease:** Preserves subtle sounds and quieter frequency bands.
+- **Too high:** Quiet speech or musical details may disappear from the visualization entirely.
+
+When using a microphone, observe the raw RMS meter in a quiet room and raise the noise floor just above that baseline. For the spectrum modes, the floor is applied to each band's RMS rather than the total RMS, so a lower floor may reveal quieter bands. Raising sensitivity cannot restore a signal that is already below the floor.
+
+### Attack (rise time)
+
+Attack controls how quickly the envelope or an individual spectrum band approaches a higher target level.
+
+- **Short attack:** Responds quickly to drum hits, sudden accents and the start of speech.
+- **Long attack:** Produces a gentler rise and less abrupt movement, but short transients may appear weaker.
+- **0 ms:** The processed level jumps to the new higher target at the next audio analysis update.
+
+Attack is an exponential time constant, not a fixed ramp duration. With the default 15 ms attack, approximately 63% of a sudden upward change is reached after one time constant in the smoothing model. The normal 20 ms analysis interval and rendering cadence also affect when the change becomes visible.
+
+### Release (fall time)
+
+Release controls how quickly the envelope or an individual spectrum band approaches a lower target level.
+
+- **Short release:** Levels drop quickly, producing tight, sharply defined rhythmic movement.
+- **Long release:** Bars and rings settle more gradually, creating a fluid, lingering effect between beats.
+- **0 ms:** The processed level drops to the new lower target at the next analysis update.
+
+With the default 200 ms release, approximately 37% of the difference remains after one time constant, and about 5% remains after three time constants (600 ms). Release smooths the processed amplitude, not the raw waveform samples: when the input is silent, the waveform trace can flatten even while the envelope or spectrum levels decay. If system audio stops delivering packets, the existing silence grace period applies before missing-packet decay begins.
+
+### Suggested starting settings
+
+These are examples to experiment with, not built-in presets. Adjust sensitivity and the noise floor for your particular audio source.
+
+| Desired response | Sensitivity | Noise floor | Attack | Release |
+| --- | ---: | ---: | ---: | ---: |
+| Balanced (default) | 2× | 0.005 | 15 ms | 200 ms |
+| Fast, beat-reactive music | 3× | 0.002 | 5 ms | 100 ms |
+| Smooth, flowing visual effects | 2× | 0.002 | 60 ms | 450 ms |
+| Microphone and speech | 4× | 0.010 | 20 ms | 150 ms |
+
+**Tip:** Start with the defaults, enable Diagnostics, and adjust one slider at a time. Set the noise floor first, then the sensitivity; tune attack and release last to achieve the motion you want. The raw RMS and peak meters remain unchanged by the four controls, while the envelope meter shows the processed result.
 
 ## How the projects fit together
 
