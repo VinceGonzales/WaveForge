@@ -1,6 +1,7 @@
 <Solution>
   <Project Path="MusicVisualizer.Audio/MusicVisualizer.Audio.csproj" />
   <Project Path="MusicVisualizer.Domain/MusicVisualizer.Domain.csproj" />
+  <Project Path="MusicVisualizer.Tests/MusicVisualizer.Tests.csproj" />
   <Project Path="MusicVisualizer.Visualizations/MusicVisualizer.Visualizations.csproj" />
   <Project Path="MusicVisualizer.Wpf/MusicVisualizer.Wpf.csproj" />
 </Solution>
