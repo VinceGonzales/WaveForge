@@ -5,14 +5,28 @@ namespace MusicVisualizer.Wpf;
 
 public sealed class StudioModel
 {
-    public IVisualization[] Visualizations { get; } = [new Waveform()];
-    public IVisualization Selected { get; set; }
+    public IVisualization[] Visualizations { get; } =
+        [new Waveform(), new FrequencySpectrum(SpectrumStyle.Bars),
+         new FrequencySpectrum(SpectrumStyle.Line), new FrequencySpectrum(SpectrumStyle.Radial)];
+
+    private IVisualization selected;
+    public IVisualization Selected
+    {
+        get => selected;
+        set
+        {
+            if (value == null || ReferenceEquals(selected, value)) return;
+            selected = value;
+            VisualizationChanged?.Invoke();
+        }
+    }
+    public event Action? VisualizationChanged;
     public int WindowMs { get; init; } = 20;
     public int TargetFps { get; init; } = 60;
     public ProcessingSettings Settings { get; private set; } = new();
     public event Action<ProcessingSettings>? Changed;
 
-    public StudioModel() => Selected = Visualizations[0];
+    public StudioModel() => selected = Visualizations[0];
 
     private void Update(ProcessingSettings settings)
     {

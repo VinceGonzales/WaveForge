@@ -22,6 +22,7 @@ public partial class MainWindow : Window
         {
             if (capture != null) capture.Analyzer.Settings = settings;
         };
+        model.VisualizationChanged += () => Present(capture?.Analyzer.Snapshot() ?? AudioFrame.Empty);
         Present(AudioFrame.Empty);
     }
 

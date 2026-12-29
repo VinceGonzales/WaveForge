@@ -8,13 +8,24 @@ public sealed record ProcessingSettings(double Sensitivity = 2, double NoiseFloo
 public sealed record AudioFrame(ReadOnlyMemory<float> Samples, double Rms, double Peak,
     double Envelope, int SampleRate)
 {
+    // Logarithmic frequency bands. Like Samples, published buffers are never mutated.
+    public ReadOnlyMemory<SpectrumBand> Spectrum { get; init; }
+
     public static readonly AudioFrame Empty = new(ReadOnlyMemory<float>.Empty, 0, 0, 0, 0);
 }
+
+public readonly record struct SpectrumBand(double LowerHz, double UpperHz, double Rms, double Level)
+{
+    public double CenterHz => Math.Sqrt(LowerHz * UpperHz);
+}
+
+public enum SpectrumStyle { Bars, Line, Radial }
 
 // Coordinates are normalized to the viewport. The host owns graphics resources.
 public interface ICanvas
 {
     void Trace(ReadOnlySpan<float> heights);
+    void Spectrum(ReadOnlySpan<SpectrumBand> bands, SpectrumStyle style);
 }
 
 public interface IVisualization

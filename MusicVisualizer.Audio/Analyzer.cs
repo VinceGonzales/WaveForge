@@ -9,6 +9,8 @@ public sealed class Analyzer
     private readonly int size;
     private readonly TimeProvider clock;
     private readonly float[] silence;
+    private readonly SpectrumAnalyzer spectrum;
+    private bool gapCleared;
     private float[] pending;
     private int count;
     private long lastInput;
@@ -23,6 +25,7 @@ public sealed class Analyzer
         size = Math.Max(1, (int)Math.Round(rate * windowMs / 1000d));
         pending = new float[size];
         silence = new float[size];
+        spectrum = new SpectrumAnalyzer(rate);
         this.clock = clock ?? TimeProvider.System;
         lastInput = this.clock.GetTimestamp();
     }
@@ -49,6 +52,7 @@ public sealed class Analyzer
             var now = clock.GetTimestamp();
             latest = WithSilence(now);
             lastInput = now;
+            gapCleared = false;
             while (!mono.IsEmpty)
             {
                 int take = Math.Min(size - count, mono.Length);
@@ -77,8 +81,17 @@ public sealed class Analyzer
         double gap = clock.GetElapsedTime(lastInput, now).TotalMilliseconds;
         double missing = gap - Math.Max(120, 2000d * size / rate);
         if (missing <= 0) return latest;
-        count = 0;
-        return new(silence, 0, 0, Smooth(latest.Envelope, 0, missing, settings.ReleaseMs), rate);
+        if (!gapCleared)
+        {
+            count = 0;
+            spectrum.ClearHistory();
+            gapCleared = true;
+        }
+        var options = settings;
+        return new(silence, 0, 0, Smooth(latest.Envelope, 0, missing, options.ReleaseMs), rate)
+        {
+            Spectrum = SpectrumAnalyzer.Decay(latest.Spectrum.Span, missing, options.ReleaseMs)
+        };
     }
 
     private AudioFrame Analyze(float[] samples, ProcessingSettings options)
@@ -92,7 +105,11 @@ public sealed class Analyzer
         double rms = Math.Sqrt(energy / size);
         double target = Math.Clamp((rms - options.NoiseFloor) * options.Sensitivity, 0, 1);
         double tau = target > latest.Envelope ? options.AttackMs : options.ReleaseMs;
-        return new(samples, rms, peak, Smooth(latest.Envelope, target, 1000d * size / rate, tau), rate);
+        double elapsed = 1000d * size / rate;
+        return new(samples, rms, peak, Smooth(latest.Envelope, target, elapsed, tau), rate)
+        {
+            Spectrum = spectrum.Process(samples, options, latest.Spectrum.Span, elapsed)
+        };
     }
 
     private static double Smooth(double previous, double target, double elapsed, double tau) =>

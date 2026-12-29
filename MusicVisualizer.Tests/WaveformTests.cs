@@ -9,6 +9,7 @@ public class WaveformTests
     {
         public float[] Points { get; private set; } = [];
         public void Trace(ReadOnlySpan<float> heights) => Points = heights.ToArray();
+        public void Spectrum(ReadOnlySpan<SpectrumBand> bands, SpectrumStyle style) => throw new NotSupportedException();
     }
 
     [Fact]

@@ -25,7 +25,7 @@
                     <ComboBoxItem Content="Microphone"/>
                 </ComboBox>
                 <TextBlock VerticalAlignment="Center" Text="Visualization" Margin="24,0,10,0"/>
-                <ComboBox Width="165" ItemsSource="{Binding Visualizations}" DisplayMemberPath="Name"
+                <ComboBox Width="210" ItemsSource="{Binding Visualizations}" DisplayMemberPath="Name"
                           SelectedItem="{Binding Selected, Mode=TwoWay}" AutomationProperties.Name="Visualization"/>
                 <Button Name="StartButton" Content="Start" Click="Start" Background="#177569" Foreground="White" Margin="24,0,5,0"/>
                 <Button Name="StopButton" Content="Stop" Click="Stop" IsEnabled="False"/>
@@ -69,7 +69,7 @@
             <local:Scope x:Name="Detail" Height="100"/>
         </StackPanel>
         <Border Background="#0B1521" BorderBrush="#24394B" BorderThickness="1" CornerRadius="12" Padding="12">
-            <local:Scope x:Name="Display"/>
+            <local:Scope x:Name="Display" ClipToBounds="True"/>
         </Border>
     </DockPanel>
 </Window>

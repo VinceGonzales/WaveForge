@@ -24,12 +24,7 @@ public sealed class Scope : FrameworkElement
     protected override void OnRender(DrawingContext dc)
     {
         double w = ActualWidth, h = ActualHeight;
-        for (int i = 1; i < 12; i++)
-            dc.DrawLine(GridLine, new(w * i / 12, 0), new(w * i / 12, h));
-        for (int i = 1; i < 8; i++)
-            dc.DrawLine(GridLine, new(0, h * i / 8), new(w, h * i / 8));
-
-        var canvas = new TraceCanvas(dc, w, h, visualization == null);
+        var canvas = new TraceCanvas(dc, w, h, visualization == null, VisualTreeHelper.GetDpi(this).PixelsPerDip);
         if (visualization != null)
             visualization.Draw(canvas, frame);
         else
@@ -43,10 +38,18 @@ public sealed class Scope : FrameworkElement
         }
     }
 
-    private sealed class TraceCanvas(DrawingContext dc, double width, double height, bool diagnostic) : ICanvas
+    private sealed class TraceCanvas(DrawingContext dc, double width, double height, bool diagnostic, double pixelsPerDip) : ICanvas
     {
+        public void Spectrum(ReadOnlySpan<SpectrumBand> bands, SpectrumStyle style) =>
+            SpectrumDrawing.Draw(dc, width, height, pixelsPerDip, bands, style);
+
         public void Trace(ReadOnlySpan<float> heights)
         {
+            for (int i = 1; i < 12; i++)
+                dc.DrawLine(GridLine, new(width * i / 12, 0), new(width * i / 12, height));
+            for (int i = 1; i < 8; i++)
+                dc.DrawLine(GridLine, new(0, height * i / 8), new(width, height * i / 8));
+
             if (heights.Length < 2) return;
             var line = new StreamGeometry();
             using (var path = line.Open())
