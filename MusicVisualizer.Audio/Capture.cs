@@ -15,15 +15,15 @@ public sealed class Capture : IDisposable
     public Analyzer Analyzer { get; }
     public event Action<string>? Failed;
 
-    public Capture(AudioSource source)
+    public Capture(AudioSource source, int windowMs = 20)
     {
         var builder = new WasapiRecorderBuilder().WithBufferLength(20);
-        if (source == AudioSource.SystemAudio) builder.WithLoopbackCapture();
+        if (source == AudioSource.SystemAudio) builder = builder.WithLoopbackCapture();
         device = builder.Build();
         try
         {
             format = device.WaveFormat;
-            Analyzer = new(format.SampleRate);
+            Analyzer = new(format.SampleRate, windowMs);
             device.DataAvailable += (buffer, flags, _, _) =>
                 Receive(buffer, (flags & AudioClientBufferFlags.Silent) != 0);
             device.RecordingStopped += Stopped;

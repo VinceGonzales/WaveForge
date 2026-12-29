@@ -1,12 +1,75 @@
-﻿<Window x:Class="MusicVisualizer.Wpf.MainWindow"
+<Window x:Class="MusicVisualizer.Wpf.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:MusicVisualizer.Wpf"
-        mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
-    <Grid>
-
-    </Grid>
+        Title="WaveForge" Width="1080" Height="780" MinWidth="910" MinHeight="680"
+        Background="#0B101A" Foreground="#EDF5FF" PreviewKeyDown="OnKey">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="VisibleIf"/>
+        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Padding" Value="16,7"/>
+            <Setter Property="Margin" Value="5,0"/>
+        </Style>
+    </Window.Resources>
+    <DockPanel Margin="24">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,18">
+            <Button DockPanel.Dock="Right" Click="ToggleFull" Content="Full screen   F11"/>
+            <CheckBox DockPanel.Dock="Right" Name="Diagnostics" Content="Diagnostics" Margin="0,0,16,0"/>
+            <TextBlock FontSize="26" FontWeight="SemiBold">Wave<Run Foreground="Turquoise">Forge</Run></TextBlock>
+        </DockPanel>
+        <StackPanel Name="Controls" DockPanel.Dock="Top">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock VerticalAlignment="Center" Text="Source" Margin="0,0,10,0"/>
+                <ComboBox Name="SourceBox" Width="180" SelectedIndex="0" AutomationProperties.Name="Audio source">
+                    <ComboBoxItem Content="System audio"/>
+                    <ComboBoxItem Content="Microphone"/>
+                </ComboBox>
+                <TextBlock VerticalAlignment="Center" Text="Visualization" Margin="24,0,10,0"/>
+                <ComboBox Width="165" ItemsSource="{Binding Visualizations}" DisplayMemberPath="Name"
+                          SelectedItem="{Binding Selected, Mode=TwoWay}" AutomationProperties.Name="Visualization"/>
+                <Button Name="StartButton" Content="Start" Click="Start" Background="#177569" Foreground="White" Margin="24,0,5,0"/>
+                <Button Name="StopButton" Content="Stop" Click="Stop" IsEnabled="False"/>
+            </StackPanel>
+            <TextBlock Name="Status" Margin="0,12" Foreground="#A6BED1" TextWrapping="Wrap" Text="Ready · Select a source and press Start"/>
+        </StackPanel>
+        <Border Name="Adjustments" DockPanel.Dock="Bottom" Background="#161F30" CornerRadius="12" Padding="14">
+            <UniformGrid Rows="1">
+                <DockPanel Margin="6,0">
+                    <TextBlock DockPanel.Dock="Top" Text="Sensitivity" Foreground="#ABBBD1"/>
+                    <TextBlock DockPanel.Dock="Top" FontSize="20" Text="{Binding ElementName=GainSlider, Path=Value, StringFormat={}{0:0.0}×}"/>
+                    <Slider Name="GainSlider" Minimum="0.1" Maximum="20" Value="{Binding Gain, Mode=TwoWay}" AutomationProperties.Name="Sensitivity"/>
+                </DockPanel>
+                <DockPanel Margin="6,0">
+                    <TextBlock DockPanel.Dock="Top" Text="Noise floor" Foreground="#ABBBD1"/>
+                    <TextBlock DockPanel.Dock="Top" FontSize="20" Text="{Binding ElementName=FloorSlider, Path=Value, StringFormat={}{0:0.000}}"/>
+                    <Slider Name="FloorSlider" Minimum="0" Maximum="0.1" Value="{Binding Floor, Mode=TwoWay}" AutomationProperties.Name="Noise floor"/>
+                </DockPanel>
+                <DockPanel Margin="6,0">
+                    <TextBlock DockPanel.Dock="Top" Text="Attack" Foreground="#ABBBD1"/>
+                    <TextBlock DockPanel.Dock="Top" FontSize="20" Text="{Binding ElementName=AttackSlider, Path=Value, StringFormat={}{0:0} ms}"/>
+                    <Slider Name="AttackSlider" Minimum="0" Maximum="250" Value="{Binding Attack, Mode=TwoWay}" AutomationProperties.Name="Attack"/>
+                </DockPanel>
+                <DockPanel Margin="6,0">
+                    <TextBlock DockPanel.Dock="Top" Text="Release" Foreground="#ABBBD1"/>
+                    <TextBlock DockPanel.Dock="Top" FontSize="20" Text="{Binding ElementName=ReleaseSlider, Path=Value, StringFormat={}{0:0} ms}"/>
+                    <Slider Name="ReleaseSlider" Minimum="0" Maximum="1500" Value="{Binding Release, Mode=TwoWay}" AutomationProperties.Name="Release"/>
+                </DockPanel>
+            </UniformGrid>
+        </Border>
+        <UniformGrid DockPanel.Dock="Bottom" Rows="1" Margin="0,16">
+            <TextBlock Text="RMS" Width="40"/>
+            <ProgressBar Name="Rms" Maximum="1" Height="7" Foreground="Turquoise"/>
+            <TextBlock Text="Peak" HorizontalAlignment="Right" Margin="0,0,12,0"/>
+            <ProgressBar Name="Peak" Maximum="1" Height="7" Foreground="LightSteelBlue"/>
+            <TextBlock Text="Envelope" HorizontalAlignment="Right" Margin="0,0,12,0"/>
+            <ProgressBar Name="Level" Maximum="1" Height="7" Foreground="Orange"/>
+        </UniformGrid>
+        <StackPanel DockPanel.Dock="Bottom" Visibility="{Binding ElementName=Diagnostics, Path=IsChecked, Converter={StaticResource VisibleIf}}">
+            <TextBlock Foreground="LightSteelBlue" Margin="0,12,0,4">Raw mono samples   <Run Foreground="Orange">± smoothed amplitude</Run></TextBlock>
+            <local:Scope x:Name="Detail" Height="100"/>
+        </StackPanel>
+        <Border Background="#0B1521" BorderBrush="#24394B" BorderThickness="1" CornerRadius="12" Padding="12">
+            <local:Scope x:Name="Display"/>
+        </Border>
+    </DockPanel>
 </Window>

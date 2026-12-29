@@ -1,0 +1,46 @@
+using MusicVisualizer.Domain;
+using MusicVisualizer.Visualizations;
+
+namespace MusicVisualizer.Wpf;
+
+public sealed class StudioModel
+{
+    public IVisualization[] Visualizations { get; } = [new Waveform()];
+    public IVisualization Selected { get; set; }
+    public int WindowMs { get; init; } = 20;
+    public int TargetFps { get; init; } = 60;
+    public ProcessingSettings Settings { get; private set; } = new();
+    public event Action<ProcessingSettings>? Changed;
+
+    public StudioModel() => Selected = Visualizations[0];
+
+    private void Update(ProcessingSettings settings)
+    {
+        Settings = settings;
+        Changed?.Invoke(settings);
+    }
+
+    public double Gain
+    {
+        get => Settings.Sensitivity;
+        set => Update(Settings with { Sensitivity = value });
+    }
+
+    public double Floor
+    {
+        get => Settings.NoiseFloor;
+        set => Update(Settings with { NoiseFloor = value });
+    }
+
+    public double Attack
+    {
+        get => Settings.AttackMs;
+        set => Update(Settings with { AttackMs = value });
+    }
+
+    public double Release
+    {
+        get => Settings.ReleaseMs;
+        set => Update(Settings with { ReleaseMs = value });
+    }
+}
