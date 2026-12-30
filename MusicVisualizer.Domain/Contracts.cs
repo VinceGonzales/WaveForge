@@ -33,3 +33,12 @@ public interface IVisualization
     string Name { get; }
     void Draw(ICanvas canvas, AudioFrame frame);
 }
+
+// Origin at viewport center, one unit is half the shorter side.
+public readonly record struct Vertex(double X, double Y);
+
+public interface IArtCanvas : ICanvas
+{
+    void Ring(ReadOnlySpan<Vertex> points, double hue, double intensity, double width);
+    void Spark(Vertex tail, Vertex head, double hue, double intensity, double size);
+}

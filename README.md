@@ -15,14 +15,32 @@ dotnet run --project MusicVisualizer.Wpf
 
 Alternatively, open MusicVisualizer.slnx in a Visual Studio version supporting .NET 10 with the .NET desktop development workload. Set MusicVisualizer.Wpf as the startup project.
 
-1. Choose **System audio**, play audio on your default output and press **Start**. Loopback observes the output mix across applications. Use the **Visualization** dropdown to switch between Waveform, Spectrum · EQ bars, Spectrum · line, and Spectrum · radial without stopping capture.
+1. Choose **System audio**, play audio on your default output and press **Start**. Loopback observes the output mix across applications. Use the **Visualization** dropdown to switch between Waveform, Spectrum · EQ bars, Spectrum · line, Spectrum · radial, Psychedelic Tunnel and Particle Storm without stopping capture.
 2. Open **Diagnostics**. The blue trace shows the full raw mono window. The orange lines mark the positive and negative envelope for that window. RMS and peak meters measure the raw signal. The envelope meter follows the processed level.
-3. Adjust the four [visualization controls](#visualization-controls) to tune the response in real time.
+3. Adjust the four audio [visualization controls](#visualization-controls) to tune the response in real time.
 4. Use **F11** for full screen and **Escape** to return. Press **Stop** before changing sources. For **Microphone**, allow desktop apps under Windows microphone privacy settings and select a working default input in Sound settings.
+
+## Artistic visualizers
+
+Press **Start** to animate either effect. Both continue moving and changing color during silence while capture is running. Each uses the strongest processed band in each frequency range, so Sensitivity, Noise Floor, Attack and Release still apply.
+
+| Frequency range | Psychedelic Tunnel | Particle Storm |
+| --- | --- | --- |
+| Bass below 250 Hz | Expands and contracts the glowing rings as they approach | Rising bass sends particles surging outward |
+| Midrange from 250 Hz to below 4 kHz | Twists, rotates and reshapes the tunnel | Accelerates the spiral and lengthens trails |
+| Treble from 4 kHz up | Adds fine ripples and brightens edges | Makes the particle heads and trails sparkle |
+
+**Psychedelic Tunnel** uses 32 rotating rings that grow in perspective along a winding path. **Particle Storm** sends 640 particles through five spiral arms. Particles fade out at the edge and reappear near the center.
+
+### Dynamic Color Engine
+
+Move **Color Cycle Speed** right for faster transitions or left for slower ones. The readout shows seconds per full cycle, from 5 to 120 seconds, with a default of 30. This setting affects both artistic effects and leaves Waveform and the EQ styles unchanged.
+
+The shared ColorCycle uses elapsed monotonic time to advance through 360 degrees of HSV hue. Changing speed preserves the current hue and applies the new rate immediately. Each ring or particle adds a fixed offset. Audio and frame rate never determine hue. The WPF host caches frozen pens for the glow and core strokes.
 
 ## Visualization controls
 
-The four sliders control how the visualization responds to incoming audio. They apply live to the overall waveform envelope and independently to each of the 48 spectrum bands. They do not change the volume, equalization, or sound of the playback device or microphone. Settings are reset to the defaults when WaveForge closes.
+The four audio sliders control how the visualization responds to incoming audio. They apply live to the overall waveform envelope and independently to each of the 48 spectrum bands. They do not change the volume, equalization, or sound of the playback device or microphone. Settings are reset to the defaults when WaveForge closes.
 
 | Control | Default | Slider range | What it changes |
 | --- | ---: | ---: | --- |
@@ -90,7 +108,7 @@ These are examples to experiment with, not built-in presets. Adjust sensitivity 
 | --- | --- |
 | MusicVisualizer.Domain | ProcessingSettings, AudioFrame and drawing contracts shared across projects |
 | MusicVisualizer.Audio | NAudio 3.4 WASAPI recorder, format conversion, buffering and analysis |
-| MusicVisualizer.Visualizations | Waveform and spectrum effect definitions independent of WPF and capture |
+| MusicVisualizer.Visualizations | Waveform, spectrum, artistic effects and color timing independent of WPF and capture |
 | MusicVisualizer.Wpf | Desktop lifetime, controls, session management and native WPF rendering |
 | MusicVisualizer.Tests | Separate xUnit tests for the engine, decoder, waveform and spectrum |
 
@@ -150,7 +168,7 @@ dotnet test MusicVisualizer.Tests --no-build
 
 The automated suite uses synthetic data and a fake clock. Windows acceptance checks remain necessary.
 
-- Verify the window opens in dark mode, the selector shows all four effects and sliders update labels and the live visualization.
+- Verify the window opens in dark mode, the selector shows all six effects and sliders update labels and the live visualization.
 - Compare the bass, midrange and treble regions with low, middle and high test tones; verify all three spectrum views switch live, go quiet on pause, and resize without clipping.
 - Play and pause system audio. Check that RMS and peak fall to zero and the envelope decays. Compare diagnostics with the main trace.
 - Switch to the microphone and speak. Check quiet-room gating, then test denied permission or a disconnected device and restart after restoring access.

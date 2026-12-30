@@ -38,8 +38,33 @@ public sealed class Scope : FrameworkElement
         }
     }
 
-    private sealed class TraceCanvas(DrawingContext dc, double width, double height, bool diagnostic, double pixelsPerDip) : ICanvas
+    private sealed class TraceCanvas(DrawingContext dc, double width, double height, bool diagnostic, double pixelsPerDip) : IArtCanvas
     {
+        private Point Map(Vertex v) => new((width + v.X * Math.Min(width, height)) / 2, (height + v.Y * Math.Min(width, height)) / 2);
+
+        public void Ring(ReadOnlySpan<Vertex> points, double hue, double intensity, double thickness)
+        {
+            var geometry = new StreamGeometry();
+            using (var path = geometry.Open())
+            {
+                path.BeginFigure(Map(points[0]), false, true);
+                foreach (var v in points[1..]) path.LineTo(Map(v), true, true);
+            }
+            geometry.Freeze();
+            var ink = Neon.Get(hue, intensity, thickness);
+            dc.DrawGeometry(null, ink.Glow, geometry);
+            dc.DrawGeometry(null, ink.Core, geometry);
+        }
+
+        public void Spark(Vertex tail, Vertex head, double hue, double intensity, double size)
+        {
+            var ink = Neon.Get(hue, intensity, size);
+            Point a = Map(tail), b = Map(head);
+            dc.DrawLine(ink.Glow, a, b);
+            dc.DrawLine(ink.Core, a, b);
+            dc.DrawEllipse(ink.Core.Brush, null, b, size, size);
+        }
+
         public void Spectrum(ReadOnlySpan<SpectrumBand> bands, SpectrumStyle style) =>
             SpectrumDrawing.Draw(dc, width, height, pixelsPerDip, bands, style);
 

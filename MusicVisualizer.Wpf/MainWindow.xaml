@@ -54,6 +54,12 @@
                     <TextBlock DockPanel.Dock="Top" FontSize="20" Text="{Binding ElementName=ReleaseSlider, Path=Value, StringFormat={}{0:0} ms}"/>
                     <Slider Name="ReleaseSlider" Minimum="0" Maximum="1500" Value="{Binding Release, Mode=TwoWay}" AutomationProperties.Name="Release"/>
                 </DockPanel>
+                <DockPanel Margin="6,0">
+                    <TextBlock DockPanel.Dock="Top" Text="Color Cycle Speed" Foreground="#ABBBD1"/>
+                    <TextBlock DockPanel.Dock="Top" FontSize="20" Text="{Binding ElementName=ColorSlider, Path=Value, StringFormat={}{0:0} s/cycle}"/>
+                    <Slider Name="ColorSlider" Minimum="5" Maximum="120" IsDirectionReversed="True" IsSnapToTickEnabled="True" TickFrequency="1"
+                            Value="{Binding ColorPeriod, Mode=TwoWay}" AutomationProperties.Name="Color Cycle Speed" ToolTip="Tunnel and Storm · move right for faster cycling"/>
+                </DockPanel>
             </UniformGrid>
         </Border>
         <UniformGrid DockPanel.Dock="Bottom" Rows="1" Margin="0,16">

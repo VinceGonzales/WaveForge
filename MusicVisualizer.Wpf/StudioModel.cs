@@ -5,9 +5,23 @@ namespace MusicVisualizer.Wpf;
 
 public sealed class StudioModel
 {
-    public IVisualization[] Visualizations { get; } =
-        [new Waveform(), new FrequencySpectrum(SpectrumStyle.Bars),
-         new FrequencySpectrum(SpectrumStyle.Line), new FrequencySpectrum(SpectrumStyle.Radial)];
+    private readonly ColorCycle colors = new();
+    public double ColorPeriod
+    {
+        get => colors.SecondsPerCycle;
+        set => colors.SecondsPerCycle = value;
+    }
+
+    public IVisualization[] Visualizations { get; }
+
+    public StudioModel()
+    {
+        Visualizations =
+            [new Waveform(), new FrequencySpectrum(SpectrumStyle.Bars),
+             new FrequencySpectrum(SpectrumStyle.Line), new FrequencySpectrum(SpectrumStyle.Radial),
+             new PsychedelicTunnel(colors), new ParticleStorm(colors)];
+        selected = Visualizations[0];
+    }
 
     private IVisualization selected;
     public IVisualization Selected
@@ -25,8 +39,6 @@ public sealed class StudioModel
     public int TargetFps { get; init; } = 60;
     public ProcessingSettings Settings { get; private set; } = new();
     public event Action<ProcessingSettings>? Changed;
-
-    public StudioModel() => selected = Visualizations[0];
 
     private void Update(ProcessingSettings settings)
     {
