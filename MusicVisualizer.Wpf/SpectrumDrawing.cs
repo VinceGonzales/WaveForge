@@ -21,8 +21,10 @@ internal sealed class SpectrumDrawing(PalettePreset preset)
         return brush;
     }
 
-    private readonly Pen[] lines = Enumerable.Range(0, 256).Select(i =>
-        CreatePen(Shade(preset, i / 255d, i < 93 ? 0x2DD4BF : i < 196 ? 0x60A5FA : 0xC084FC), 2)).ToArray();
+    private readonly Pen?[] lines = new Pen[256];
+    private readonly Dictionary<string, FormattedText> labels = [];
+    private double labelDpi;
+    private static readonly double[] ticks = [20, 100, 1000, 10000];
     private static readonly Typeface Typeface = new("Segoe UI");
 
     public void Draw(DrawingContext dc, double width, double height, double dpi,
@@ -49,7 +51,7 @@ internal sealed class SpectrumDrawing(PalettePreset preset)
         }
 
         // Mark familiar frequencies along the logarithmic horizontal axis.
-        foreach (double hz in new[] { 20d, 100d, 1000d, 10000d })
+        foreach (double hz in ticks)
         {
             if (hz >= maxHz || hz > maxHz * .8) continue;
             double x = left + plotWidth * Math.Log(hz / 20) / Math.Log(maxHz / 20);
@@ -121,8 +123,13 @@ internal sealed class SpectrumDrawing(PalettePreset preset)
     private static double VisualLevel(double level) => Math.Sqrt(Math.Clamp(level, 0, 1));
     private Pen BandPen(double hz)
     {
-        if (preset == PalettePreset.Original) return lines[hz < 250 ? 0 : hz < 4000 ? 128 : 255];
-        return lines[(int)(255 * Math.Clamp(Math.Log(hz / 20) / Math.Log(1000), 0, 1))];
+        if (preset == PalettePreset.Original)
+        {
+            int group = hz < 250 ? 0 : hz < 4000 ? 1 : 2;
+            return lines[group] ??= CreatePen(group == 0 ? Bass : group == 1 ? Mids : Treble, 2);
+        }
+        int index = (int)(255 * Math.Clamp(Math.Log(hz / 20) / Math.Log(1000), 0, 1));
+        return lines[index] ??= CreatePen(Shade(preset, index / 255d, 0), 2);
     }
 
     private void DrawLegend(DrawingContext dc, double width, double height, double dpi)
@@ -139,7 +146,7 @@ internal sealed class SpectrumDrawing(PalettePreset preset)
         }
     }
 
-    private static void DrawTick(DrawingContext dc, double x, double y, string value, double dpi, double width)
+    private void DrawTick(DrawingContext dc, double x, double y, string value, double dpi, double width)
     {
         dc.DrawLine(Guide, new(x, y), new(x, y + 4));
         var text = Label(value, 10, Labels, dpi);
@@ -150,8 +157,17 @@ internal sealed class SpectrumDrawing(PalettePreset preset)
         ? (hz / 1000).ToString("0.#", CultureInfo.InvariantCulture) + " kHz"
         : hz.ToString("0", CultureInfo.InvariantCulture) + " Hz";
 
-    private static FormattedText Label(string value, double size, Brush brush, double dpi) =>
-        new(value, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Typeface, size, brush, dpi);
+    private FormattedText Label(string value, double size, Brush brush, double dpi)
+    {
+        if (dpi != labelDpi || labels.Count >= 32)
+        {
+            labels.Clear();
+            labelDpi = dpi;
+        }
+        if (labels.TryGetValue(value, out var text)) return text;
+        return labels[value] = new(value, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+            Typeface, size, brush, dpi);
+    }
 
     private static Brush CreateBrush(string hex)
     {
