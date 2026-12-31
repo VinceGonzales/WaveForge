@@ -1,37 +1,51 @@
 using System.Windows.Media;
+using MusicVisualizer.Visualizations;
 
 namespace MusicVisualizer.Wpf;
 
-// UI-thread cache of frozen HSV strokes, shared across frames and effects.
-internal sealed class Neon
+// One bounded resource set per active palette. The UI owns all brushes and pens.
+internal sealed class Neon(PalettePreset preset)
 {
-    private static readonly Neon?[,,] Palette = new Neon[360, 16, 3];
-    public Pen Glow { get; }
-    public Pen Core { get; }
-
-    public static Neon Get(double hue, double intensity, double size)
+    private readonly Color[] colors = Enumerable.Range(0, 360)
+        .Select(i => Rgb(Palette.Animated(preset, i))).ToArray();
+    private readonly Stroke?[,,] cache = new Stroke[360, 32, 3];
+    public Pen? TraceSignal { get; } = Trace(preset, 2, 1);
+    public Pen? TraceGlow { get; } = Trace(preset, 8, .15);
+    private static Pen? Trace(PalettePreset preset, double thickness, double opacity)
     {
-        int h = (int)hue, alpha = (int)Math.Round(intensity * 15), width = (int)size;
-        return Palette[h, alpha, width] ??= new Neon(h, alpha, width + .75);
+        if (preset == PalettePreset.Original) return null;
+        var gradient = new LinearGradientBrush { EndPoint = new(1, 0), Opacity = opacity };
+        for (int i = 0; i <= 32; i++)
+            gradient.GradientStops.Add(new(Rgb(Palette.Sample(preset, i / 32d, 0)), i / 32d));
+        var pen = new Pen(gradient, thickness);
+        pen.Freeze();
+        return pen;
     }
 
-    private Neon(int hue, int alpha, double width)
-    {
-        byte Channel(int shift)
-        {
-            double k = (hue / 60d + shift) % 6;
-            return (byte)(255 - 196 * Math.Clamp(Math.Min(k, 4 - k), 0, 1));
-        }
+    public SpectrumDrawing Spectrum { get; } = new(preset);
+    public PalettePreset Preset => preset;
+    public static Color Rgb(int rgb) => Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
 
-        Pen Stroke(int opacity, double thickness)
+    public Stroke Get(double hue, double intensity, double size)
+    {
+        int h = (int)ColorCycle.Wrap(hue);
+        int alpha = (int)Math.Round(Math.Clamp(intensity, 0, 1) * 31);
+        int width = Math.Clamp((int)size, 0, 2);
+        return cache[h, alpha, width] ??= new Stroke(colors[h], alpha / 31d, width + .75);
+    }
+
+    public sealed class Stroke(Color color, double intensity, double width)
+    {
+        public Pen Core { get; } = Make(color, intensity, width);
+        public Pen Glow { get; } = Make(color, intensity * .15, width * 4.5);
+
+        private static Pen Make(Color color, double intensity, double width)
         {
-            var brush = new SolidColorBrush(Color.FromArgb((byte)opacity, Channel(5), Channel(3), Channel(1)));
-            var pen = new Pen(brush, thickness) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
+            color.A = (byte)Math.Round(255 * intensity);
+            var pen = new Pen(new SolidColorBrush(color), width)
+                { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
             pen.Freeze();
             return pen;
         }
-
-        Glow = Stroke(alpha * 3, width * 4);
-        Core = Stroke(alpha * 17, width);
     }
 }

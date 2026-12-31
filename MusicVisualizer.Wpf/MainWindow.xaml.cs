@@ -18,6 +18,8 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         DataContext = model;
+        Display.SetPalette(model.Palette);
+        model.PaletteChanged += () => Display.SetPalette(model.Palette);
         model.Changed += settings =>
         {
             if (capture != null) capture.Analyzer.Settings = settings;
@@ -89,6 +91,7 @@ public partial class MainWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         EndSession();
+        model.SavePalette();
         base.OnClosed(e);
     }
 

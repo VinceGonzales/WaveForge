@@ -1,3 +1,4 @@
+using System.IO;
 using MusicVisualizer.Domain;
 using MusicVisualizer.Visualizations;
 
@@ -5,6 +6,32 @@ namespace MusicVisualizer.Wpf;
 
 public sealed class StudioModel
 {
+    private static readonly string preference = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WaveForge", "palette.txt");
+    public PalettePreset[] Palettes { get; } = Enum.GetValues<PalettePreset>();
+    public event Action? PaletteChanged;
+    private PalettePreset palette;
+    public PalettePreset Palette
+    {
+        get => palette;
+        set
+        {
+            if (value == palette) return;
+            palette = value;
+            PaletteChanged?.Invoke();
+        }
+    }
+
+    public void SavePalette()
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(preference)!);
+            File.WriteAllText(preference, palette.ToString());
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+
     public FrameClock Clock { get; } = new();
     private readonly ColorCycle colors;
     public double ColorPeriod
@@ -17,6 +44,12 @@ public sealed class StudioModel
 
     public StudioModel()
     {
+        try
+        {
+            if (File.Exists(preference) && Enum.TryParse<PalettePreset>(File.ReadAllText(preference), out var saved)
+                && Enum.IsDefined(saved)) palette = saved;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         colors = new(Clock);
         Visualizations =
             [new Waveform(), new FrequencySpectrum(SpectrumStyle.Bars),

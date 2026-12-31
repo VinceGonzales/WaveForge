@@ -5,19 +5,27 @@ using MusicVisualizer.Domain;
 
 namespace MusicVisualizer.Wpf;
 
-internal static class SpectrumDrawing
+using MusicVisualizer.Visualizations;
+
+internal sealed class SpectrumDrawing(PalettePreset preset)
 {
-    private static readonly Brush Bass = CreateBrush("#2DD4BF");
-    private static readonly Brush Mids = CreateBrush("#60A5FA");
-    private static readonly Brush Treble = CreateBrush("#C084FC");
+    private readonly Brush Bass = Shade(preset, .05, 0x2DD4BF);
+    private readonly Brush Mids = Shade(preset, .5, 0x60A5FA);
+    private readonly Brush Treble = Shade(preset, .95, 0xC084FC);
     private static readonly Brush Labels = CreateBrush("#A6BED1");
     private static readonly Pen Guide = CreatePen(CreateBrush("#35475C"), 1);
-    private static readonly Pen BassLine = CreatePen(Bass, 2);
-    private static readonly Pen MidLine = CreatePen(Mids, 2);
-    private static readonly Pen TrebleLine = CreatePen(Treble, 2);
+    private static Brush Shade(PalettePreset preset, double t, int fallback)
+    {
+        var brush = new SolidColorBrush(Neon.Rgb(Palette.Sample(preset, t, fallback)));
+        brush.Freeze();
+        return brush;
+    }
+
+    private readonly Pen[] lines = Enumerable.Range(0, 256).Select(i =>
+        CreatePen(Shade(preset, i / 255d, i < 93 ? 0x2DD4BF : i < 196 ? 0x60A5FA : 0xC084FC), 2)).ToArray();
     private static readonly Typeface Typeface = new("Segoe UI");
 
-    public static void Draw(DrawingContext dc, double width, double height, double dpi,
+    public void Draw(DrawingContext dc, double width, double height, double dpi,
         ReadOnlySpan<SpectrumBand> bands, SpectrumStyle style)
     {
         if (width < 80 || height < 70) return;
@@ -63,7 +71,7 @@ internal static class SpectrumDrawing
                 if (barHeight > 0)
                 {
                     double barWidth = slot * .74;
-                    dc.DrawRoundedRectangle(BandBrush(band.CenterHz), null,
+                    dc.DrawRoundedRectangle(BandPen(band.CenterHz).Brush, null,
                         new Rect(x - barWidth / 2, point.Y, barWidth, barHeight), 2, 2);
                 }
             }
@@ -75,7 +83,7 @@ internal static class SpectrumDrawing
         }
     }
 
-    private static void DrawRadial(DrawingContext dc, double width, double height,
+    private void DrawRadial(DrawingContext dc, double width, double height,
         ReadOnlySpan<SpectrumBand> bands)
     {
         double outer = Math.Min(width, height) * .46;
@@ -111,10 +119,13 @@ internal static class SpectrumDrawing
         new(center.X + Math.Cos(angle) * radius, center.Y + Math.Sin(angle) * radius);
 
     private static double VisualLevel(double level) => Math.Sqrt(Math.Clamp(level, 0, 1));
-    private static Brush BandBrush(double hz) => hz < 250 ? Bass : hz < 4000 ? Mids : Treble;
-    private static Pen BandPen(double hz) => hz < 250 ? BassLine : hz < 4000 ? MidLine : TrebleLine;
+    private Pen BandPen(double hz)
+    {
+        if (preset == PalettePreset.Original) return lines[hz < 250 ? 0 : hz < 4000 ? 128 : 255];
+        return lines[(int)(255 * Math.Clamp(Math.Log(hz / 20) / Math.Log(1000), 0, 1))];
+    }
 
-    private static void DrawLegend(DrawingContext dc, double width, double height, double dpi)
+    private void DrawLegend(DrawingContext dc, double width, double height, double dpi)
     {
         string[] names = width >= 430
             ? ["Bass  20–250 Hz", "Mids  250 Hz–4 kHz", "Treble  4–20 kHz"]

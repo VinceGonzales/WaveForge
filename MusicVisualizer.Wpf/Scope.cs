@@ -1,3 +1,4 @@
+using MusicVisualizer.Visualizations;
 using System.Windows;
 using System.Windows.Media;
 using MusicVisualizer.Domain;
@@ -11,6 +12,14 @@ public sealed class Scope : FrameworkElement
     private static readonly Pen Glow = new(new SolidColorBrush(Color.FromArgb(32, 64, 224, 208)), 8);
     private static readonly Pen Raw = new(Brushes.LightSteelBlue, 1);
     private static readonly Pen Envelope = new(Brushes.Orange, 2);
+    private Neon inks = new(PalettePreset.Original);
+    public void SetPalette(PalettePreset preset)
+    {
+        if (inks.Preset == preset) return;
+        inks = new(preset);
+        InvalidateVisual();
+    }
+
     private AudioFrame frame = AudioFrame.Empty;
     private IVisualization? visualization;
 
@@ -24,7 +33,7 @@ public sealed class Scope : FrameworkElement
     protected override void OnRender(DrawingContext dc)
     {
         double w = ActualWidth, h = ActualHeight;
-        var canvas = new TraceCanvas(dc, w, h, visualization == null, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+        var canvas = new TraceCanvas(inks, dc, w, h, visualization == null, VisualTreeHelper.GetDpi(this).PixelsPerDip);
         if (visualization != null)
             visualization.Draw(canvas, frame);
         else
@@ -38,7 +47,7 @@ public sealed class Scope : FrameworkElement
         }
     }
 
-    private sealed class TraceCanvas(DrawingContext dc, double width, double height, bool diagnostic, double pixelsPerDip) : IArtCanvas
+    private sealed class TraceCanvas(Neon inks, DrawingContext dc, double width, double height, bool diagnostic, double pixelsPerDip) : IArtCanvas
     {
         private Point Map(Vertex v) => new((width + v.X * Math.Min(width, height)) / 2, (height + v.Y * Math.Min(width, height)) / 2);
 
@@ -51,22 +60,26 @@ public sealed class Scope : FrameworkElement
                 foreach (var v in points[1..]) path.LineTo(Map(v), true, true);
             }
             geometry.Freeze();
-            var ink = Neon.Get(hue, intensity, thickness);
+            var ink = inks.Get(hue, intensity, thickness);
             dc.DrawGeometry(null, ink.Glow, geometry);
             dc.DrawGeometry(null, ink.Core, geometry);
         }
 
         public void Spark(Vertex tail, Vertex head, double hue, double intensity, double size)
         {
-            var ink = Neon.Get(hue, intensity, size);
+            if (intensity < .016) return;
             Point a = Map(tail), b = Map(head);
+            double pad = size * 6;
+            if (Math.Max(a.X, b.X) < -pad || Math.Min(a.X, b.X) > width + pad ||
+                Math.Max(a.Y, b.Y) < -pad || Math.Min(a.Y, b.Y) > height + pad) return;
+            var ink = inks.Get(hue, intensity, size);
             dc.DrawLine(ink.Glow, a, b);
             dc.DrawLine(ink.Core, a, b);
             dc.DrawEllipse(ink.Core.Brush, null, b, size, size);
         }
 
         public void Spectrum(ReadOnlySpan<SpectrumBand> bands, SpectrumStyle style) =>
-            SpectrumDrawing.Draw(dc, width, height, pixelsPerDip, bands, style);
+            inks.Spectrum.Draw(dc, width, height, pixelsPerDip, bands, style);
 
         public void Trace(ReadOnlySpan<float> heights)
         {
@@ -87,8 +100,12 @@ public sealed class Scope : FrameworkElement
                 }
             }
             line.Freeze();
-            if (!diagnostic) dc.DrawGeometry(null, Glow, line);
-            dc.DrawGeometry(null, diagnostic ? Raw : Signal, line);
+            if (diagnostic) dc.DrawGeometry(null, Raw, line);
+            else
+            {
+                dc.DrawGeometry(null, inks.TraceGlow ?? Glow, line);
+                dc.DrawGeometry(null, inks.TraceSignal ?? Signal, line);
+            }
         }
     }
 }
