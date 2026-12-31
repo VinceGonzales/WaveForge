@@ -47,8 +47,42 @@ public sealed class Scope : FrameworkElement
         }
     }
 
-    private sealed class TraceCanvas(Neon inks, DrawingContext dc, double width, double height, bool diagnostic, double pixelsPerDip) : IArtCanvas
+    private sealed class TraceCanvas(Neon inks, DrawingContext dc, double width, double height, bool diagnostic, double pixelsPerDip) : IArtCanvas, ISceneCanvas
     {
+        public double Width => width;
+        public double Height => height;
+        private Point Screen(Vertex v) => new(v.X * width, v.Y * height);
+
+        public void Bar(double x, double fraction, double size, double color, double light)
+        {
+            var pen = inks.SceneStroke(color, light);
+            var bounds = new Rect(x * width - size / 2, height * (1 - fraction) / 2, size, fraction * height);
+            dc.DrawRoundedRectangle(pen.Core.Brush, pen.Glow, bounds, size / 2, size / 2);
+        }
+
+        public void Dot(Vertex center, double radius, double color, double light) =>
+            dc.DrawEllipse(inks.Dot(color, light), null, Screen(center), radius, radius);
+
+        public void Ridge(ReadOnlySpan<Vertex> points, double color, double light, bool glow)
+        {
+            if (light < .016) return;
+            var ink = inks.SceneStroke(color, light);
+            if (points.Length == 2)
+            {
+                dc.DrawLine(ink.Core, Screen(points[0]), Screen(points[1]));
+                return;
+            }
+            var geometry = new StreamGeometry();
+            using (var path = geometry.Open())
+            {
+                path.BeginFigure(Screen(points[0]), false, false);
+                foreach (var point in points[1..]) path.LineTo(Screen(point), true, true);
+            }
+            geometry.Freeze();
+            if (glow) dc.DrawGeometry(null, ink.Glow, geometry);
+            dc.DrawGeometry(null, ink.Core, geometry);
+        }
+
         private Point Map(Vertex v) => new((width + v.X * Math.Min(width, height)) / 2, (height + v.Y * Math.Min(width, height)) / 2);
 
         public void Ring(ReadOnlySpan<Vertex> points, double hue, double intensity, double thickness)

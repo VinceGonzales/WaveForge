@@ -43,3 +43,13 @@ public interface IArtCanvas : ICanvas
     void Ring(ReadOnlySpan<Vertex> points, double hue, double intensity, double width);
     void Spark(Vertex tail, Vertex head, double hue, double intensity, double size);
 }
+
+// Scene coordinates are fractions of the viewport. Radii and stroke sizes are in DIPs.
+public interface ISceneCanvas : ICanvas
+{
+    double Width { get; }
+    double Height { get; }
+    void Bar(double x, double height, double width, double color, double light);
+    void Dot(Vertex center, double radius, double color, double light);
+    void Ridge(ReadOnlySpan<Vertex> points, double color, double light, bool glow);
+}

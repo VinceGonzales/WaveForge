@@ -26,6 +26,39 @@ internal sealed class Neon(PalettePreset preset)
     public PalettePreset Preset => preset;
     public static Color Rgb(int rgb) => Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
 
+    private readonly Stroke?[,] sceneStrokes = new Stroke[64, 32];
+    private readonly Brush?[,] dots = new Brush[64, 32];
+
+    private Color Shade(int index)
+    {
+        double t = index / 63d;
+        return Rgb(Palette.Sample(preset, t, Palette.Animated(PalettePreset.Original, (int)(170 + 162 * t))));
+    }
+
+    public Stroke SceneStroke(double position, double intensity)
+    {
+        int index = (int)Math.Round(Math.Clamp(position, 0, 1) * 63);
+        int alpha = (int)Math.Round(Math.Clamp(intensity, 0, 1) * 31);
+        return sceneStrokes[index, alpha] ??= new Stroke(Shade(index), alpha / 31d, 1.5);
+    }
+
+    public Brush Dot(double position, double intensity)
+    {
+        int index = (int)Math.Round(Math.Clamp(position, 0, 1) * 63);
+        int alpha = (int)Math.Round(Math.Clamp(intensity, 0, 1) * 31);
+        if (dots[index, alpha] is { } cached) return cached;
+        Color color = Shade(index);
+        var brush = new RadialGradientBrush { Opacity = alpha / 31d };
+        brush.GradientStops.Add(new(Colors.White, 0));
+        brush.GradientStops.Add(new(color, .42));
+        color.A = 185;
+        brush.GradientStops.Add(new(color, .61));
+        color.A = 0;
+        brush.GradientStops.Add(new(color, 1));
+        brush.Freeze();
+        return dots[index, alpha] = brush;
+    }
+
     public Stroke Get(double hue, double intensity, double size)
     {
         int h = (int)ColorCycle.Wrap(hue);

@@ -54,7 +54,8 @@ public sealed class StudioModel
         Visualizations =
             [new Waveform(), new FrequencySpectrum(SpectrumStyle.Bars),
              new FrequencySpectrum(SpectrumStyle.Line), new FrequencySpectrum(SpectrumStyle.Radial),
-             new PsychedelicTunnel(colors, Clock), new ParticleStorm(colors, Clock)];
+             new PsychedelicTunnel(colors, Clock), new ParticleStorm(colors, Clock),
+            new Mirror(Clock), new Dots(Clock), new Sphere(Clock), new Terrain(Clock)];
         selected = Visualizations[0];
     }
 
