@@ -15,10 +15,32 @@ dotnet run --project MusicVisualizer.Wpf
 
 Alternatively, open MusicVisualizer.slnx in a Visual Studio version supporting .NET 10 with the .NET desktop development workload. Set MusicVisualizer.Wpf as the startup project.
 
-1. Choose **System audio**, play audio on your default output and press **Start**. Loopback observes the output mix across applications. Use the **Visualization** dropdown to switch between Waveform, Spectrum · EQ bars, Spectrum · line, Spectrum · radial, Psychedelic Tunnel and Particle Storm without stopping capture.
+1. Choose **System audio**, play audio on your default output and press **Start**. Loopback observes the output mix across applications. Use the **Visualization** dropdown to switch between Waveform, Spectrum · EQ bars, Spectrum · line, Spectrum · radial, Psychedelic Tunnel, Particle Storm, Mirror, Dots, Sphere and Terrain without stopping capture.
 2. Open **Diagnostics**. The blue trace shows the full raw mono window. The orange lines mark the positive and negative envelope for that window. RMS and peak meters measure the raw signal. The envelope meter follows the processed level.
 3. Adjust the four audio [visualization controls](#visualization-controls) to tune the response in real time.
 4. Use **F11** for full screen and **Escape** to return. Press **Stop** before changing sources. For **Microphone**, allow desktop apps under Windows microphone privacy settings and select a working default input in Sound settings.
+
+## More ways to see the spectrum
+
+- **Mirror** reflects rounded bars around the middle. Bass starts at the center and higher frequencies spread out to both sides.
+- **Dots** lights a grid of up to 2,304 LEDs. The highest active dot in each column fades between levels.
+- **Sphere** rotates 1,000 points in perspective. Latitude selects the frequency band, while bass hits change the spin and brightness.
+- **Terrain** sends 48 ridges toward a striped sunset. A 40 Hz history and fractional depth offsets keep the landscape moving between audio updates. Bass raises the outer peaks.
+
+## Palettes
+
+Use **Palette** beside the status line to change colors during capture. All ten visualizers share these choices.
+
+| Preset | Appearance |
+| --- | --- |
+| Original | Turquoise waveform, teal/blue/purple EQ, cycling Tunnel and Storm, cyan through pink for the four new scenes |
+| Neon | Cyan, electric blue, violet and pink |
+| Rainbow | A continuous full-color loop |
+| Fire | Deep red through orange and amber to pale yellow |
+| Ocean | Blue, cyan, teal and aqua |
+| Retro | Arcade purple, magenta, coral and gold |
+
+On exit WaveForge saves only the preset name in `%LOCALAPPDATA%\WaveForge\palette.txt`. Missing or invalid preferences fall back to Original. If writing is denied, the selected colors still work for the current session. Audio and color speed settings reset on restart.
 
 ## Artistic visualizers
 
@@ -36,7 +58,7 @@ Press **Start** to animate either effect. Both continue moving and changing colo
 
 Move **Color Cycle Speed** right for faster transitions or left for slower ones. The readout shows seconds per full cycle, from 5 to 120 seconds, with a default of 30. This setting affects both artistic effects and leaves Waveform and the EQ styles unchanged.
 
-The shared ColorCycle uses elapsed monotonic time to advance through 360 degrees of HSV hue. Changing speed preserves the current hue and applies the new rate immediately. Each ring or particle adds a fixed offset. Audio and frame rate never determine hue. The WPF host caches frozen pens for the glow and core strokes.
+The shared ColorCycle advances through 360 degrees of hue during capture. Original uses HSV and the other presets map this phase onto a repeating gradient. Changing speed preserves the current hue and applies the new rate immediately. Each ring or particle adds a fixed offset. Audio and frame rate never determine hue. The WPF host caches frozen pens for the glow and core strokes.
 
 ## Visualization controls
 
@@ -133,7 +155,7 @@ The floor is a linear amplitude threshold. Defaults are 0.005 floor, 2× gain, 1
 
 ### Spectrum analysis and EQ views
 
-The engine publishes **48 logarithmically spaced frequency bands** alongside each raw waveform and envelope. The frequency range is 20 Hz up to the lesser of 20 kHz and the device's Nyquist frequency (sampleRate / 2). The colors identify bass (20–250 Hz), mids (250 Hz–4 kHz) and treble (4–20 kHz), based on the center frequency of each band.
+The engine publishes **48 logarithmically spaced frequency bands** alongside each raw waveform and envelope. The frequency range is 20 Hz up to the lesser of 20 kHz and the device's Nyquist frequency (sampleRate / 2). In Original, the colors identify bass (20–250 Hz), mids (250 Hz–4 kHz) and treble (4–20 kHz), based on the center frequency of each band.
 
 A rolling 4096-sample FFT is refreshed every analysis window (normally 20 ms). At 48 kHz this looks back about 85 ms and resolves frequencies about 11.7 Hz apart; narrower bass bands share overlapping bin energy rather than implying finer resolution. A Hann window reduces spectral leakage. The FFT changes time-domain samples into complex frequency bins. Squared magnitudes are normalized by FFT length and window energy, doubled for positive-frequency bins except Nyquist, and distributed across the bands in proportion to bin overlap. Taking the square root of the summed powers gives each band's RMS. Initial FFT history is zero-padded while the buffer fills.
 
@@ -155,7 +177,29 @@ Waveform aligns the trace to a rising zero crossing in the first quarter when av
 
 ### Adding a visualizer
 
-Implement IVisualization in MusicVisualizer.Visualizations, supply Name and Draw, then add the instance to StudioModel.Visualizations. The selector reads that collection. ICanvas.Trace accepts evenly spaced signed heights between −1 and 1. ICanvas.Spectrum accepts computed SpectrumBand values and a SpectrumStyle. SpectrumDrawing in the WPF host owns the graphics; FrequencySpectrum simply selects a style and forwards the shared bands. For other effects, add the necessary drawing primitives; for future beat events, analyze the raw samples at their recorded sample rate in Audio and extend AudioFrame with the resulting data. Process every window there because rendering can skip frames.
+Implement IVisualization in MusicVisualizer.Visualizations, supply Name and Draw, then add the instance to VisualizerCatalog.Create. The selector reads that collection. ICanvas.Trace accepts evenly spaced signed heights between −1 and 1. ICanvas.Spectrum accepts computed SpectrumBand values and a SpectrumStyle. SpectrumDrawing in the WPF host owns the graphics; FrequencySpectrum simply selects a style and forwards the shared bands.
+
+ISceneCanvas uses normalized viewport coordinates for projected points, ridges and bars. IArtCanvas retains centered coordinates for the tunnel and particles. The WPF host caches frozen palette strokes, radial brushes and DPI-specific labels. WPF selects hardware acceleration where supported.
+
+FrameClock rejects duplicate compositor ticks, holds animation while stopped and caps long steps at 80 ms. Analyzer.Presentation blends adjacent processed spectra over one analysis window (normally 20 ms). Raw samples, amplitude and meters bypass this interpolation. The beat detector compares rising bass with a 650 ms reference, tracks the initial crest and decays independently of rendering. Short motion filters soften rotation, deformation and particle acceleration. Meters and visible diagnostics refresh around 20 times per second.
+
+## Portable Windows build
+
+Run from the repository root with the .NET 10 SDK.
+
+```powershell
+dotnet publish MusicVisualizer.Wpf -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -o artifacts/win-x64
+```
+
+Keep the entire output folder together, including Notices. Run `MusicVisualizer.Wpf.exe` on Windows x64. The bundle includes the runtime and can extract native files on first launch. Cross-building on Linux also requires `-p:EnableWindowsTargeting=true`. This procedure creates local files only.
+
+## Acknowledgments
+
+- [NAudio](https://github.com/naudio/NAudio) 3.4.0 provides Windows capture. [MIT notice](Notices/NAudio.txt).
+- [Pocket Visualizer](https://github.com/RapTix1337/desktop-music-visualizer/tree/38813bd29b0b5d05a866c7921a2b0a21994e67af) inspired Mirror, Dots and frame pacing. [MIT notice](Notices/Pocket-Visualizer.txt).
+- [MusicVisualizer](https://github.com/gmhultman/MusicVisualizer/tree/57a31a94ee89c8bb7504f237e361781353d92bb8) informed Sphere, Terrain and audio response. [MIT notice](Notices/MusicVisualizer.txt).
+
+The reference apps are unnecessary at runtime. Before distribution, verify bundled runtime notices against the selected SDK and review redistribution rights for WaveForge itself.
 
 ## Validation
 
@@ -168,8 +212,17 @@ dotnet test MusicVisualizer.Tests --no-build
 
 The automated suite uses synthetic data and a fake clock. Windows acceptance checks remain necessary.
 
-- Verify the window opens in dark mode, the selector shows all six effects and sliders update labels and the live visualization.
+- Verify the window opens in dark mode, the selector shows all ten effects and sliders update labels and the live visualization.
 - Compare the bass, midrange and treble regions with low, middle and high test tones; verify all three spectrum views switch live, go quiet on pause, and resize without clipping.
 - Play and pause system audio. Check that RMS and peak fall to zero and the envelope decays. Compare diagnostics with the main trace.
 - Switch to the microphone and speak. Check quiet-room gating, then test denied permission or a disconnected device and restart after restoring access.
 - Exercise F11, Escape, resize, repeated start/stop and close during capture. Check for UI stalls, lingering microphone activity and device errors.
+- Cycle through all six presets on each visualizer during capture. Compare Original against the previous version, close and reopen, and verify the saved preset. Switch presets while stopped and confirm no motion jump.
+- Check Mirror symmetry, distinct LED spacing, smooth Sphere rotation and continuous Terrain scrolling. Compare quiet passages, sustained bass and sharp bursts with the controls at minimum, default and maximum.
+- Test the portable folder on a clean Windows x64 machine without a .NET installation.
+
+### Performance and limitations
+
+60 FPS is a target. Presentation cadence depends on the display, WPF rendering tier and UI load. Spectrum interpolation can add up to one analysis window of delay. WPF glow uses translucent strokes and radial gradients. Dense scenes may cost more on high-DPI displays or software rendering.
+
+For comparison use Release builds of `c7f336d` and the candidate on the same Windows machine, resolution and input. Warm up for 30 seconds. Record at least 60 seconds per effect at 1080p/60 Hz, then repeat at high refresh and 4K. Use PresentMon or Windows Performance Recorder to check average FPS, p95/p99 frame intervals, frames over 33 ms and CPU/GPU use. Compare a recorded input transient with the displayed response using synchronized capture. Track working set, allocation rate and GC with .NET counters during an hour of repeated effect and palette changes. Check for sustained memory growth after warm-up. Headless tests cannot verify Windows presentation timing, actual device latency or driver behavior.
