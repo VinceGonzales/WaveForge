@@ -144,9 +144,12 @@ public sealed class Analyzer
         cooldown -= elapsed;
         if (cooldown <= 0 && bass > baseline * 1.35 + .015 && bass - lastBass > .008)
         {
-            pulse = Math.Min(1, 3 * (bass - baseline));
             cooldown = 150;
         }
+        // A Hann window initially sees only the leading edge of a hit. Track its
+        // crest for 60 ms without restarting the refractory interval.
+        if (cooldown >= 90)
+            pulse = Math.Max(pulse, Math.Min(1, 3 * (bass - baseline)));
         lastBass = bass;
         baseline = Smooth(baseline, bass, elapsed, 650);
         return new(samples, rms, peak, Smooth(latest.Envelope, target, elapsed, tau), rate)

@@ -106,11 +106,54 @@ public class PresentationTests
         Assert.InRange(canvas.Count, 1, 2304);
     }
 
+    [Fact]
+    public void TerrainScrollAndSphereRotationAgreeAcrossFrameRates()
+    {
+        Canvas Render(int fps)
+        {
+            var clock = new Clock();
+            var terrain = new Terrain(clock);
+            var sphere = new Sphere(clock);
+            var canvas = new Canvas();
+            for (int i = 0; i <= fps; i++)
+            {
+                clock.Ms = i * 1000 / fps;
+                sphere.Draw(canvas, AudioFrame.Empty);
+                terrain.Draw(canvas, AudioFrame.Empty);
+            }
+            return canvas;
+        }
+        var slow = Render(30);
+        var fast = Render(120);
+        Assert.Equal(slow.LastDot.X, fast.LastDot.X, 8);
+        Assert.Equal(slow.LastDot.Y, fast.LastDot.Y, 8);
+        Assert.Equal(slow.LastRow.Y, fast.LastRow.Y, 8);
+    }
+
+    [Fact]
+    public void SustainedBassDoesNotRetriggerAndNoiseFloorSuppressesOnsets()
+    {
+        var tone = Enumerable.Range(0, 960).Select(i => (float)(.5 * Math.Sin(i * Math.Tau / 480))).ToArray();
+        var analyzer = new Analyzer(48000);
+        var gated = new Analyzer(48000) { Settings = new(1, .9, 0, 0) };
+        double peak = 0;
+        for (int i = 0; i < 100; i++)
+        {
+            analyzer.Push(tone);
+            gated.Push(tone);
+            peak = Math.Max(peak, analyzer.Snapshot().Pulse);
+            Assert.Equal(0, gated.Snapshot().Pulse);
+        }
+        Assert.True(peak > .1);
+        Assert.True(analyzer.Snapshot().Pulse < .001);
+    }
+
     private sealed class Canvas : IArtCanvas, ISceneCanvas
     {
         public double Width => 3840;
         public double Height => 2160;
         public int Count;
+        public Vertex LastDot, LastRow;
         private double left, previousHeight;
         private static void Check(Vertex p) => Assert.True(double.IsFinite(p.X) && double.IsFinite(p.Y));
         public void Trace(ReadOnlySpan<float> heights) => Count++;
@@ -126,6 +169,7 @@ public class PresentationTests
         }
         public void Dot(Vertex center, double radius, double color, double light)
         {
+            LastDot = center;
             Check(center);
             Assert.True(radius > 0);
             Count++;
@@ -133,6 +177,7 @@ public class PresentationTests
         public void Horizon(double y, double radius) => Assert.InRange(radius, .1, .2);
         public void Ridge(ReadOnlySpan<Vertex> points, double color, double light, bool glow)
         {
+            if (points.Length > 2) LastRow = points[0];
             foreach (var point in points) Check(point);
             Count++;
         }
