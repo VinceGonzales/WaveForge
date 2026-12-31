@@ -35,6 +35,20 @@ internal sealed class Neon(PalettePreset preset)
         return Rgb(Palette.Sample(preset, t, Palette.Animated(PalettePreset.Original, (int)(170 + 162 * t))));
     }
 
+    public Brush Sky { get; } = new SolidColorBrush(Rgb(0x0B1521));
+    private Brush? sunset;
+    public Brush Sunset
+    {
+        get
+        {
+            if (sunset != null) return sunset;
+            var gradient = new LinearGradientBrush(Shade(63), Shade(0), 90);
+            gradient.GradientStops.Add(new(Shade(32), .52));
+            gradient.Freeze();
+            return sunset = gradient;
+        }
+    }
+
     public Stroke SceneStroke(double position, double intensity)
     {
         int index = (int)Math.Round(Math.Clamp(position, 0, 1) * 63);

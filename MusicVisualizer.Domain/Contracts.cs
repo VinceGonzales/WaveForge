@@ -51,5 +51,6 @@ public interface ISceneCanvas : ICanvas
     double Height { get; }
     void Bar(double x, double height, double width, double color, double light);
     void Dot(Vertex center, double radius, double color, double light);
+    void Horizon(double y, double radius);
     void Ridge(ReadOnlySpan<Vertex> points, double color, double light, bool glow);
 }

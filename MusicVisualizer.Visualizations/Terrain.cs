@@ -31,6 +31,7 @@ public sealed class Terrain(TimeProvider clock) : Scene(clock)
         }
         head = (head + count) % Rows;
 
+        view.Horizon(.32, .12 + .02 * frame.Envelope);
         Span<Vertex> ridge = stackalloc Vertex[Columns];
         Span<Vertex> behind = stackalloc Vertex[Columns];
         Span<Vertex> link = stackalloc Vertex[2];

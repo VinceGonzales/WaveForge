@@ -130,6 +130,7 @@ public class PresentationTests
             Assert.True(radius > 0);
             Count++;
         }
+        public void Horizon(double y, double radius) => Assert.InRange(radius, .1, .2);
         public void Ridge(ReadOnlySpan<Vertex> points, double color, double light, bool glow)
         {
             foreach (var point in points) Check(point);

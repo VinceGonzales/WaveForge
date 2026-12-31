@@ -63,6 +63,19 @@ public sealed class Scope : FrameworkElement
         public void Dot(Vertex center, double radius, double color, double light) =>
             dc.DrawEllipse(inks.Dot(color, light), null, Screen(center), radius, radius);
 
+        public void Horizon(double y, double radius)
+        {
+            double r = Math.Min(width, height) * radius;
+            var center = new Point(width / 2, height * y - .25 * r);
+            dc.DrawEllipse(inks.Dot(.75, .21), null, center, 3 * r, 2.2 * r);
+            dc.DrawEllipse(inks.Sunset, null, center, r, r);
+            var shade = inks.Sky;
+            for (int i = 0; i < 6; i++)
+                dc.DrawRectangle(shade, null, new Rect(center.X - r, center.Y + r * (.02 + .17 * i),
+                    2 * r, r * (.025 + .012 * i)));
+            dc.DrawRectangle(shade, null, new Rect(0, height * y + .75 * r, width, height * (1 - y) - .75 * r));
+        }
+
         public void Ridge(ReadOnlySpan<Vertex> points, double color, double light, bool glow)
         {
             if (light < .016) return;
