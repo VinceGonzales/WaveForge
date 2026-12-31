@@ -14,6 +14,9 @@ public sealed class Analyzer
     private float[] pending;
     private int count;
     private long lastInput;
+    private AudioFrame previous = AudioFrame.Empty;
+    private long published;
+    private double baseline, lastBass, cooldown;
     private AudioFrame latest = AudioFrame.Empty;
     private volatile ProcessingSettings settings = new();
 
@@ -61,6 +64,8 @@ public sealed class Analyzer
                 count += take;
                 if (count != size) continue;
 
+                previous = latest;
+                published = now;
                 latest = Analyze(pending, settings);
                 // Published buffers are never reused while a reader might hold them.
                 pending = new float[size];
@@ -74,6 +79,28 @@ public sealed class Analyzer
         lock (gate) return WithSilence(clock.GetTimestamp());
     }
 
+    // Interpolate processed levels only. Raw samples and meters remain aligned with capture.
+    public AudioFrame Presentation()
+    {
+        AudioFrame from, to;
+        double fraction;
+        lock (gate)
+        {
+            long now = clock.GetTimestamp();
+            to = WithSilence(now);
+            from = previous;
+            fraction = Math.Clamp(clock.GetElapsedTime(published, now).TotalSeconds * rate / size, 0, 1);
+        }
+        if (fraction >= 1 || from.Spectrum.Length != to.Spectrum.Length) return to;
+        var bands = to.Spectrum.ToArray();
+        for (int i = 0; i < bands.Length; i++)
+        {
+            double start = from.Spectrum.Span[i].Level;
+            bands[i] = bands[i] with { Level = start + fraction * (bands[i].Level - start) };
+        }
+        return to with { Spectrum = bands };
+    }
+
     // Loopback can stop delivering packets. Derive decay from the last input
     // timestamp, so polling more often never applies the same decay twice.
     private AudioFrame WithSilence(long now)
@@ -85,11 +112,13 @@ public sealed class Analyzer
         {
             count = 0;
             spectrum.ClearHistory();
+            baseline = lastBass = cooldown = 0;
             gapCleared = true;
         }
         var options = settings;
         return new(silence, 0, 0, Smooth(latest.Envelope, 0, missing, options.ReleaseMs), rate)
         {
+            Pulse = latest.Pulse * Math.Exp(-gap / 180),
             Spectrum = SpectrumAnalyzer.Decay(latest.Spectrum.Span, missing, options.ReleaseMs)
         };
     }
@@ -106,9 +135,23 @@ public sealed class Analyzer
         double target = Math.Clamp((rms - options.NoiseFloor) * options.Sensitivity, 0, 1);
         double tau = target > latest.Envelope ? options.AttackMs : options.ReleaseMs;
         double elapsed = 1000d * size / rate;
+        var bands = spectrum.Process(samples, options, latest.Spectrum.Span, elapsed);
+        // Detect rising bass against a slower reference, once per audio window.
+        double bass = 0;
+        foreach (var band in bands)
+            if (band.CenterHz < 250) bass = Math.Max(bass, band.Level);
+        double pulse = latest.Pulse * Math.Exp(-elapsed / 180);
+        cooldown -= elapsed;
+        if (cooldown <= 0 && bass > baseline * 1.35 + .015 && bass - lastBass > .008)
+        {
+            pulse = Math.Min(1, 3 * (bass - baseline));
+            cooldown = 150;
+        }
+        lastBass = bass;
+        baseline = Smooth(baseline, bass, elapsed, 650);
         return new(samples, rms, peak, Smooth(latest.Envelope, target, elapsed, tau), rate)
         {
-            Spectrum = spectrum.Process(samples, options, latest.Spectrum.Span, elapsed)
+            Spectrum = bands, Pulse = pulse
         };
     }
 

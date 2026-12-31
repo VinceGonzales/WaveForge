@@ -5,7 +5,8 @@ namespace MusicVisualizer.Wpf;
 
 public sealed class StudioModel
 {
-    private readonly ColorCycle colors = new();
+    public FrameClock Clock { get; } = new();
+    private readonly ColorCycle colors;
     public double ColorPeriod
     {
         get => colors.SecondsPerCycle;
@@ -16,10 +17,11 @@ public sealed class StudioModel
 
     public StudioModel()
     {
+        colors = new(Clock);
         Visualizations =
             [new Waveform(), new FrequencySpectrum(SpectrumStyle.Bars),
              new FrequencySpectrum(SpectrumStyle.Line), new FrequencySpectrum(SpectrumStyle.Radial),
-             new PsychedelicTunnel(colors), new ParticleStorm(colors)];
+             new PsychedelicTunnel(colors, Clock), new ParticleStorm(colors, Clock)];
         selected = Visualizations[0];
     }
 

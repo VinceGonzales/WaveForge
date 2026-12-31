@@ -10,7 +10,7 @@ public partial class MainWindow : Window
 {
     private readonly StudioModel model = new();
     private Capture? capture;
-    private TimeSpan lastRender;
+    private TimeSpan nextMeters;
     private WindowState previousState;
     private bool full;
 
@@ -42,7 +42,8 @@ public partial class MainWindow : Window
             StartButton.IsEnabled = SourceBox.IsEnabled = false;
             StopButton.IsEnabled = true;
             Status.Text = "Listening · Stop to change the audio source";
-            lastRender = TimeSpan.Zero;
+            model.Clock.Resume();
+            nextMeters = TimeSpan.Zero;
             CompositionTarget.Rendering += RenderFrame;
         }
         catch (Exception error)
@@ -54,16 +55,17 @@ public partial class MainWindow : Window
     private void RenderFrame(object? sender, EventArgs e)
     {
         var now = ((RenderingEventArgs)e).RenderingTime;
-        var period = TimeSpan.FromSeconds(1d / model.TargetFps);
-        if (capture == null || now - lastRender < period) return;
-        lastRender = now - lastRender > period * 2 ? now : lastRender + period;
-        Present(capture.Analyzer.Snapshot());
+        if (capture == null || !model.Clock.Advance(now, model.TargetFps)) return;
+        bool update = now >= nextMeters;
+        if (update) nextMeters = now + TimeSpan.FromMilliseconds(48);
+        Present(capture.Analyzer.Presentation(), update);
     }
 
-    private void Present(AudioFrame frame)
+    private void Present(AudioFrame frame, bool update = true)
     {
         Display.Present(frame, model.Selected);
-        Detail.Present(frame, null);
+        if (!update) return;
+        if (Diagnostics.IsChecked == true) Detail.Present(frame, null);
         Rms.Value = frame.Rms;
         Peak.Value = frame.Peak;
         Level.Value = frame.Envelope;

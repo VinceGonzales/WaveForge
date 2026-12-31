@@ -11,6 +11,7 @@ public sealed record AudioFrame(ReadOnlyMemory<float> Samples, double Rms, doubl
     // Logarithmic frequency bands. Like Samples, published buffers are never mutated.
     public ReadOnlyMemory<SpectrumBand> Spectrum { get; init; }
 
+    public double Pulse { get; init; }
     public static readonly AudioFrame Empty = new(ReadOnlyMemory<float>.Empty, 0, 0, 0, 0);
 }
 
