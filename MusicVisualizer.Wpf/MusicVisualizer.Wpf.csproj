@@ -1,6 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <Resource Include="Assets/Branding/WaveForge.ico" />
     <ProjectReference Include="..\MusicVisualizer.Domain\MusicVisualizer.Domain.csproj" />
     <ProjectReference Include="..\MusicVisualizer.Audio\MusicVisualizer.Audio.csproj" />
     <ProjectReference Include="..\MusicVisualizer.Visualizations\MusicVisualizer.Visualizations.csproj" />
@@ -13,6 +14,13 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
+    <AssemblyName>WaveForge</AssemblyName>
+    <RootNamespace>MusicVisualizer.Wpf</RootNamespace>
+    <Product>WaveForge</Product>
+    <Title>WaveForge</Title>
+    <AssemblyTitle>WaveForge</AssemblyTitle>
+    <Description>Real-time audio visualization for system playback and microphone input.</Description>
+    <ApplicationIcon>Assets/Branding/WaveForge.ico</ApplicationIcon>
     <TargetFramework>net10.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>

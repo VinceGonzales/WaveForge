@@ -1,5 +1,7 @@
 # WaveForge
 
+<img src="MusicVisualizer.Wpf/Assets/Branding/WaveForge.svg" width="96" alt="WaveForge neon W and audio waveform">
+
 WaveForge is a Windows desktop audio visualizer for the default playback device or microphone. Audio stays in memory. No database, recording file, or external service is required.
 
 ## Run on Windows
@@ -191,7 +193,9 @@ Run from the repository root with the .NET 10 SDK.
 dotnet publish MusicVisualizer.Wpf -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -o artifacts/win-x64
 ```
 
-Keep the entire output folder together, including Notices. Run `MusicVisualizer.Wpf.exe` on Windows x64. The bundle includes the runtime and can extract native files on first launch. Cross-building on Linux also requires `-p:EnableWindowsTargeting=true`. This procedure creates local files only.
+Keep the entire output folder together, including Notices. Run `WaveForge.exe` on Windows x64. The bundle includes the runtime and can extract native files on first launch. Cross-building on Linux also requires `-p:EnableWindowsTargeting=true`. This procedure creates local files only.
+
+The Windows executable and WPF window share `MusicVisualizer.Wpf/Assets/Branding/WaveForge.ico`. Its seven sizes range from 16 to 256 pixels. The editable icon artwork is in `WaveForge.svg` alongside it. Recreate shortcuts and taskbar pins that point to the previous executable.
 
 ## Acknowledgments
 
@@ -213,6 +217,7 @@ dotnet test MusicVisualizer.Tests --no-build
 The automated suite uses synthetic data and a fake clock. Windows acceptance checks remain necessary.
 
 - Verify the window opens in dark mode, the selector shows all ten effects and sliders update labels and the live visualization.
+- Check the WaveForge title and icon in the window, then check the icon in Explorer, the taskbar, Alt+Tab and a new desktop shortcut at multiple display scales.
 - Compare the bass, midrange and treble regions with low, middle and high test tones; verify all three spectrum views switch live, go quiet on pause, and resize without clipping.
 - Play and pause system audio. Check that RMS and peak fall to zero and the envelope decays. Compare diagnostics with the main trace.
 - Switch to the microphone and speak. Check quiet-room gating, then test denied permission or a disconnected device and restart after restoring access.
